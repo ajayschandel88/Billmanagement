@@ -1,0 +1,139 @@
+<%# app/views/invoices/print.html.erb %>
+<%# Standalone print layout — no sidebar/navbar %>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice <%= @invoice.invoice_number %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    body { background: #fff; padding: 30px; }
+    .invoice-box { max-width: 800px; margin: auto; }
+    .header-logo { font-size: 1.4rem; font-weight: 700; color: #1a5c2a; }
+    .badge-cash   { background: #e8f5eb; color: #1a5c2a; }
+    .badge-credit { background: #fff3e0; color: #e65100; }
+    .profit-positive { color: #1a5c2a; }
+    .profit-negative { color: #c0392b; }
+    @media print {
+      .no-print { display: none !important; }
+      body { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="invoice-box">
+    <!-- Print button -->
+    <div class="text-end mb-3 no-print">
+      <button class="btn btn-sm btn-dark" onclick="window.print()">
+        🖨️ Print
+      </button>
+      <button class="btn btn-sm btn-outline-secondary ms-2" onclick="window.close()">
+        Close
+      </button>
+    </div>
+
+    <!-- Header -->
+    <div class="row mb-4">
+      <div class="col-6">
+        <div class="header-logo">🥬 VegBiz</div>
+        <div class="text-muted small">Vegetable Business Manager</div>
+      </div>
+      <div class="col-6 text-end">
+        <h5 class="fw-bold mb-1">TAX INVOICE</h5>
+        <div><strong><%= @invoice.invoice_number %></strong></div>
+        <div class="text-muted small"><%= @invoice.created_at.strftime("%d %B %Y, %I:%M %p") %></div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- Customer + Payment Info -->
+    <div class="row mb-4">
+      <div class="col-6">
+        <div class="small text-muted fw-bold mb-1">BILL TO</div>
+        <div class="fw-bold"><%= @invoice.customer_name.presence || "Walk-in Customer" %></div>
+        <% if @invoice.customer_phone.present? %>
+          <div class="small text-muted">📞 <%= @invoice.customer_phone %></div>
+        <% end %>
+      </div>
+      <div class="col-6 text-end">
+        <span class="badge badge-<%= @invoice.payment_type %> border px-3 py-2 rounded-pill">
+          <%= @invoice.payment_type.upcase %>
+        </span>
+        &nbsp;
+        <span class="badge bg-<%= @invoice.paid? ? 'success' : 'warning text-dark' %> px-3 py-2 rounded-pill">
+          <%= @invoice.status.upcase %>
+        </span>
+      </div>
+    </div>
+
+    <!-- Items Table -->
+    <table class="table table-bordered">
+      <thead class="table-dark">
+        <tr>
+          <th>#</th>
+          <th>Item</th>
+          <th class="text-center">Qty</th>
+          <th class="text-end">Rate (₹)</th>
+          <th class="text-end">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @invoice.line_items.includes(:product).each_with_index do |item, i| %>
+          <tr>
+            <td><%= i + 1 %></td>
+            <td>
+              <strong><%= item.product.name %></strong>
+              <span class="text-muted small">(<%= item.product.unit_type %>)</span>
+            </td>
+            <td class="text-center"><%= number_with_precision(item.quantity, precision: 3) %> <%= item.product.unit_type %></td>
+            <td class="text-end"><%= number_with_precision(item.selling_price_per_unit, precision: 2) %></td>
+            <td class="text-end fw-bold"><%= number_with_precision(item.subtotal, precision: 2) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot class="table-light">
+        <tr>
+          <td colspan="4" class="text-end fw-bold">Subtotal</td>
+          <td class="text-end fw-bold">₹<%= number_with_precision(@invoice.subtotal, precision: 2) %></td>
+        </tr>
+        <% if @invoice.discount > 0 %>
+          <tr>
+            <td colspan="4" class="text-end text-danger">Discount</td>
+            <td class="text-end text-danger">– ₹<%= number_with_precision(@invoice.discount, precision: 2) %></td>
+          </tr>
+        <% end %>
+        <tr>
+          <td colspan="4" class="text-end fw-bold fs-6">TOTAL</td>
+          <td class="text-end fw-bold fs-6 text-success">₹<%= number_with_precision(@invoice.total_amount, precision: 2) %></td>
+        </tr>
+        <% if @invoice.credit? %>
+          <tr>
+            <td colspan="4" class="text-end">Amount Paid</td>
+            <td class="text-end">₹<%= number_with_precision(@invoice.amount_paid, precision: 2) %></td>
+          </tr>
+          <tr>
+            <td colspan="4" class="text-end fw-bold text-danger">Balance Due</td>
+            <td class="text-end fw-bold text-danger">₹<%= number_with_precision(@invoice.balance_due, precision: 2) %></td>
+          </tr>
+        <% end %>
+      </tfoot>
+    </table>
+
+    <% if @invoice.notes.present? %>
+      <div class="border-top pt-2 mt-2">
+        <span class="small text-muted">Notes: </span>
+        <span class="small"><%= @invoice.notes %></span>
+      </div>
+    <% end %>
+
+    <hr>
+    <div class="text-center text-muted small">
+      Thank you for your business! &bull; Generated by VegBiz &bull;
+      Billed by <%= @invoice.user.full_name %>
+    </div>
+  </div>
+</body>
+</html>

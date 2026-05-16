@@ -1,0 +1,112 @@
+<%# ═══════════════════════════════════════════════════════════════════════════
+    app/views/invoices/index.html.erb
+    ═══════════════════════════════════════════════════════════════════════════ %>
+<% content_for :page_title, "Invoices" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h5 class="fw-bold mb-0">Invoices</h5>
+    <small class="text-muted">All billing records</small>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to export_csv_invoices_path(request.query_parameters),
+          class: "btn btn-outline-secondary btn-sm" do %>
+      <i class="bi bi-download me-1"></i> Export CSV
+    <% end %>
+    <%= link_to new_invoice_path, class: "btn btn-vegbiz btn-sm" do %>
+      <i class="bi bi-plus-lg me-1"></i> New Invoice
+    <% end %>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="data-card p-3 mb-3">
+  <%= form_with url: invoices_path, method: :get, local: true, class: "row g-2 align-items-end" do |f| %>
+    <div class="col-sm-3">
+      <%= f.text_field :search, value: params[:search],
+            placeholder: "Invoice # or customer...",
+            class: "form-control form-control-sm" %>
+    </div>
+    <div class="col-sm-2">
+      <%= f.date_field :date, value: params[:date], class: "form-control form-control-sm" %>
+    </div>
+    <div class="col-sm-2">
+      <%= f.select :payment_type, [["All Types",""],["Cash","cash"],["Credit","credit"]],
+            { selected: params[:payment_type] }, class: "form-select form-select-sm" %>
+    </div>
+    <div class="col-sm-2">
+      <%= f.select :status, [["All Status",""],["Paid","paid"],["Pending","pending"],["Cancelled","cancelled"]],
+            { selected: params[:status] }, class: "form-select form-select-sm" %>
+    </div>
+    <div class="col-sm-auto">
+      <%= f.submit "Filter", class: "btn btn-outline-secondary btn-sm" %>
+      <%= link_to "Clear", invoices_path, class: "btn btn-link btn-sm text-muted" %>
+    </div>
+  <% end %>
+</div>
+
+<!-- Table -->
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th class="text-end">Amount</th>
+          <th class="text-end">Profit</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @invoices.each do |inv| %>
+          <tr>
+            <td><code class="text-success"><%= inv.invoice_number %></code></td>
+            <td class="small text-muted"><%= inv.created_at.strftime("%d %b %Y %I:%M %p") %></td>
+            <td><%= inv.customer_name.presence || "<span class='text-muted'>Walk-in</span>".html_safe %></td>
+            <td class="small"><%= inv.line_items.size %> item(s)</td>
+            <td class="text-end fw-bold">₹<%= number_with_precision(inv.total_amount, precision: 2) %></td>
+            <td class="text-end <%= inv.total_profit >= 0 ? 'profit-positive' : 'profit-negative' %>">
+              ₹<%= number_with_precision(inv.total_profit, precision: 2) %>
+            </td>
+            <td>
+              <span class="badge rounded-pill badge-<%= inv.payment_type %>">
+                <%= inv.payment_type.upcase %>
+              </span>
+            </td>
+            <td>
+              <span class="badge rounded-pill badge-<%= inv.status %>">
+                <%= inv.status.upcase %>
+              </span>
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <%= link_to invoice_path(inv), class: "btn btn-sm btn-outline-secondary" do %>
+                  <i class="bi bi-eye"></i>
+                <% end %>
+                <%= link_to print_invoice_path(inv), target: "_blank", class: "btn btn-sm btn-outline-secondary" do %>
+                  <i class="bi bi-printer"></i>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+        <% if @invoices.empty? %>
+          <tr>
+            <td colspan="9" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              No invoices found
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <div class="p-3">
+    <%= paginate @invoices %>
+  </div>
+</div>

@@ -1,0 +1,58 @@
+<%# app/views/wastages/new.html.erb %>
+<% content_for :page_title, "Record Wastage" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">Record Wastage</h5>
+  <%= link_to wastages_path, class: "btn btn-sm btn-outline-secondary" do %>
+    <i class="bi bi-arrow-left me-1"></i> Back
+  <% end %>
+</div>
+
+<div class="data-card p-4" style="max-width:600px">
+  <div class="alert alert-warning d-flex gap-2 align-items-start mb-4">
+    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+    <div class="small">
+      Recording wastage will <strong>deduct from current stock</strong> and log the loss at
+      the current cost price. This affects your P&L report.
+    </div>
+  </div>
+
+  <% if @wastage.errors.any? %>
+    <div class="alert alert-danger mb-3">
+      <% @wastage.errors.full_messages.each do |msg| %>
+        <div><i class="bi bi-x-circle me-1"></i><%= msg %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with model: @wastage, url: wastages_path, local: true do |f| %>
+    <div class="row g-3">
+      <div class="col-sm-7">
+        <%= f.label :product_id, "Product *", class: "form-label fw-500" %>
+        <%= f.select :product_id,
+              @products.map { |p| ["#{p.name} — Available: #{p.current_stock.round(2)} #{p.unit_type}", p.id] },
+              { prompt: "Select product..." },
+              class: "form-select" %>
+      </div>
+      <div class="col-sm-5">
+        <%= f.label :wasted_on, "Date", class: "form-label fw-500" %>
+        <%= f.date_field :wasted_on, value: Date.today, class: "form-control" %>
+      </div>
+      <div class="col-sm-5">
+        <%= f.label :quantity, "Quantity Wasted *", class: "form-label fw-500" %>
+        <%= f.number_field :quantity, step: "0.001", min: "0.001",
+              class: "form-control", placeholder: "0.000" %>
+      </div>
+      <div class="col-sm-7">
+        <%= f.label :reason, "Reason", class: "form-label fw-500" %>
+        <%= f.text_field :reason, class: "form-control",
+              placeholder: "e.g. Rotted, Damaged in transit..." %>
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <%= f.submit "Record Wastage", class: "btn btn-danger px-4" %>
+      <%= link_to "Cancel", wastages_path, class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+</div>

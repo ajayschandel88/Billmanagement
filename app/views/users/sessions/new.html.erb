@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VegBiz – Sign In</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a5c2a 0%, #2d8a46 50%, #52b86a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-card {
+      background: #fff; border-radius: 20px; padding: 44px 40px;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 25px 80px rgba(0,0,0,.25);
+    }
+    .login-logo { font-size: 2rem; font-weight: 700; color: #1a5c2a; }
+    .btn-vegbiz { background: #1a5c2a; color: #fff; border: none;
+                  font-weight: 600; padding: 11px; letter-spacing: .3px; }
+    .btn-vegbiz:hover { background: #2d8a46; color: #fff; }
+    .form-control:focus {
+      border-color: #2d8a46;
+      box-shadow: 0 0 0 .2rem rgba(45,138,70,.18);
+    }
+    .form-label { font-weight: 500; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="text-center mb-4">
+      <div class="login-logo">🥬 VegBiz</div>
+      <p class="text-muted small mb-0">Vegetable Business Manager</p>
+    </div>
+
+    <% if flash[:alert] %>
+      <div class="alert alert-danger small py-2 mb-3">
+        <i class="bi bi-exclamation-triangle me-1"></i><%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
+      <div class="mb-3">
+        <%= f.label :email, "Email Address", class: "form-label" %>
+        <%= f.email_field :email, autofocus: true, autocomplete: "email",
+              class: "form-control", placeholder: "you@example.com" %>
+      </div>
+
+      <div class="mb-3">
+        <%= f.label :password, "Password", class: "form-label" %>
+        <%= f.password_field :password, autocomplete: "current-password",
+              class: "form-control", placeholder: "Enter password" %>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="form-check mb-0">
+          <%= f.check_box :remember_me, class: "form-check-input" %>
+          <%= f.label :remember_me, "Remember me", class: "form-check-label small" %>
+        </div>
+        <%= link_to "Forgot password?", new_user_password_path,
+              class: "small text-success text-decoration-none" %>
+      </div>
+
+      <%= f.submit "Sign In →", class: "btn btn-vegbiz w-100 rounded-3" %>
+    <% end %>
+
+    <hr class="my-4">
+    <div class="text-center" style="font-size:.75rem; color:#aaa">
+      <strong>Demo Accounts</strong><br>
+      owner@vegbiz.com / password123<br>
+      staff@vegbiz.com / password123
+    </div>
+  </div>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</body>
+</html>

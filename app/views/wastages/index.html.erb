@@ -1,0 +1,62 @@
+<%# app/views/wastages/index.html.erb %>
+<% content_for :page_title, "Wastage" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h5 class="fw-bold mb-0">Wastage Records</h5>
+    <small class="text-muted">Spoiled or discarded produce</small>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="badge bg-danger-subtle text-danger border border-danger-subtle p-2">
+      Today's Loss: <strong>₹<%= number_with_precision(@total_loss_today, precision: 2) %></strong>
+    </span>
+    <%= link_to new_wastage_path, class: "btn btn-outline-danger btn-sm" do %>
+      <i class="bi bi-plus-lg me-1"></i> Record Wastage
+    <% end %>
+  </div>
+</div>
+
+<div class="data-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Product</th>
+          <th class="text-end">Qty Wasted</th>
+          <th class="text-end">Cost/Unit</th>
+          <th class="text-end">Total Loss</th>
+          <th>Reason</th>
+          <th>Recorded By</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @wastages.each do |w| %>
+          <tr>
+            <td class="small"><%= w.wasted_on.strftime("%d %b %Y") %></td>
+            <td class="fw-bold"><%= w.product.name %></td>
+            <td class="text-end">
+              <%= number_with_precision(w.quantity, precision: 3) %>
+              <span class="text-muted small"><%= w.product.unit_type %></span>
+            </td>
+            <td class="text-end">₹<%= number_with_precision(w.cost_price_at_waste, precision: 2) %></td>
+            <td class="text-end fw-bold text-danger">
+              ₹<%= number_with_precision(w.total_loss, precision: 2) %>
+            </td>
+            <td class="small text-muted"><%= w.reason.presence || "—" %></td>
+            <td class="small"><%= w.user.full_name %></td>
+          </tr>
+        <% end %>
+        <% if @wastages.empty? %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+              No wastage recorded
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <div class="p-3"><%= paginate @wastages %></div>
+</div>

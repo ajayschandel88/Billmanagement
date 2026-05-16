@@ -1,0 +1,40 @@
+<%# app/views/products/_form.html.erb %>
+<%= form_with model: product, local: true do |f| %>
+  <% if product.errors.any? %>
+    <div class="alert alert-danger">
+      <% product.errors.full_messages.each do |msg| %>
+        <div><i class="bi bi-x-circle me-1"></i><%= msg %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="row g-3">
+    <div class="col-sm-6">
+      <%= f.label :name, "Vegetable Name *", class: "form-label fw-500" %>
+      <%= f.text_field :name, class: "form-control", placeholder: "e.g. Tomato, Potato" %>
+    </div>
+    <div class="col-sm-3">
+      <%= f.label :unit_type, "Unit Type *", class: "form-label fw-500" %>
+      <%= f.select :unit_type,
+            Product::UNIT_TYPES.map { |u| [u.capitalize, u] },
+            {}, class: "form-select" %>
+    </div>
+    <div class="col-sm-3">
+      <%= f.label :active, "Status", class: "form-label fw-500" %>
+      <div class="form-check form-switch mt-2">
+        <%= f.check_box :active, class: "form-check-input", role: "switch" %>
+        <%= f.label :active, "Active", class: "form-check-label" %>
+      </div>
+    </div>
+    <div class="col-12">
+      <%= f.label :description, "Description (optional)", class: "form-label fw-500" %>
+      <%= f.text_area :description, class: "form-control", rows: 2, placeholder: "Any notes about this vegetable..." %>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <%= f.submit product.new_record? ? "Add Product" : "Save Changes",
+          class: "btn btn-vegbiz px-4" %>
+    <%= link_to "Cancel", products_path, class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>

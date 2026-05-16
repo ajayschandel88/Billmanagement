@@ -1,0 +1,13 @@
+<%# app/views/products/new.html.erb %>
+<% content_for :page_title, "Add Product" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">Add New Product</h5>
+  <%= link_to products_path, class: "btn btn-sm btn-outline-secondary" do %>
+    <i class="bi bi-arrow-left me-1"></i> Back
+  <% end %>
+</div>
+
+<div class="data-card p-4" style="max-width:720px">
+  <%= render "form", product: @product %>
+</div>

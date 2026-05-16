@@ -1,0 +1,66 @@
+<%# app/views/stocks/new.html.erb %>
+<% content_for :page_title, "Add Stock Purchase" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">Add Stock Purchase</h5>
+  <%= link_to stocks_path, class: "btn btn-sm btn-outline-secondary" do %>
+    <i class="bi bi-arrow-left me-1"></i> Back
+  <% end %>
+</div>
+
+<div class="data-card p-4" style="max-width:720px">
+  <% if @stock_entry.errors.any? %>
+    <div class="alert alert-danger mb-3">
+      <% @stock_entry.errors.full_messages.each do |msg| %>
+        <div><i class="bi bi-x-circle me-1"></i><%= msg %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with model: @stock_entry, url: stocks_path, local: true do |f| %>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <%= f.label :product_id, "Product *", class: "form-label fw-500" %>
+        <%= f.select :product_id,
+              @products.map { |p| ["#{p.name} (#{p.unit_type}) — Stock: #{p.current_stock.round(2)}", p.id] },
+              { prompt: "Select vegetable...", selected: params[:product_id] },
+              class: "form-select" %>
+      </div>
+      <div class="col-sm-3">
+        <%= f.label :purchased_on, "Purchase Date *", class: "form-label fw-500" %>
+        <%= f.date_field :purchased_on, value: Date.today, class: "form-control" %>
+      </div>
+      <div class="col-sm-3">
+        <%= f.label :quantity, "Quantity *", class: "form-label fw-500" %>
+        <%= f.number_field :quantity, step: "0.001", min: "0.001",
+              class: "form-control", placeholder: "0.000" %>
+      </div>
+      <div class="col-sm-4">
+        <%= f.label :cost_price_per_unit, "Cost Price / Unit (₹) *", class: "form-label fw-500" %>
+        <div class="input-group">
+          <span class="input-group-text">₹</span>
+          <%= f.number_field :cost_price_per_unit, step: "0.01", min: "0.01",
+                class: "form-control", placeholder: "0.00" %>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <%= f.label :supplier_name, "Supplier Name", class: "form-label fw-500" %>
+        <%= f.text_field :supplier_name, class: "form-control", placeholder: "Optional" %>
+      </div>
+      <div class="col-sm-4">
+        <%= f.label :notes, "Notes", class: "form-label fw-500" %>
+        <%= f.text_field :notes, class: "form-control", placeholder: "Optional notes" %>
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <%= f.submit "Add Stock", class: "btn btn-vegbiz px-4" %>
+      <%= link_to "Cancel", stocks_path, class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+</div>
+
+
+<%# ════════════════════════════════════════════════════════════════════════════
+    app/views/wastages/index.html.erb
+    ════════════════════════════════════════════════════════════════════════════ %>

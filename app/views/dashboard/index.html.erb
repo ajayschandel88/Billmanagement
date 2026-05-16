@@ -1,0 +1,320 @@
+<%# app/views/dashboard/index.html.erb %>
+<% content_for :page_title, "Dashboard" %>
+
+<!-- Period Filter -->
+<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
+  <% [["daily","Today"], ["monthly","This Month"], ["yearly","This Year"]].each do |val, label| %>
+    <%= link_to label, dashboard_path(period: val),
+          class: "btn btn-sm #{@period == val ? 'btn-vegbiz' : 'btn-outline-secondary'}" %>
+  <% end %>
+
+  <form class="d-flex gap-2 align-items-center ms-auto" method="get" action="<%= dashboard_path %>">
+    <input type="hidden" name="period" value="custom">
+    <input type="date" name="from" class="form-control form-control-sm" style="width:150px"
+           value="<%= @custom_from&.strftime('%Y-%m-%d') %>">
+    <span class="text-muted small">to</span>
+    <input type="date" name="to" class="form-control form-control-sm" style="width:150px"
+           value="<%= @custom_to&.strftime('%Y-%m-%d') %>">
+    <button class="btn btn-sm btn-outline-secondary" type="submit">
+      <i class="bi bi-filter"></i> Filter
+    </button>
+  </form>
+</div>
+
+<!-- KPI Cards Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card kpi-green">
+      <i class="bi bi-currency-rupee kpi-icon"></i>
+      <div class="kpi-value">₹<%= number_with_precision(@total_revenue, precision: 0, delimiter: ',') %></div>
+      <div class="kpi-label">Total Revenue</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card <%= @net_profit >= 0 ? 'kpi-teal' : 'kpi-red' %>">
+      <i class="bi bi-graph-up kpi-icon"></i>
+      <div class="kpi-value">₹<%= number_with_precision(@net_profit.abs, precision: 0, delimiter: ',') %></div>
+      <div class="kpi-label">Net <%= @net_profit >= 0 ? 'Profit' : 'Loss' %></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card kpi-blue">
+      <i class="bi bi-receipt kpi-icon"></i>
+      <div class="kpi-value"><%= @total_invoices %></div>
+      <div class="kpi-label">Invoices Raised</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card kpi-orange">
+      <i class="bi bi-exclamation-triangle kpi-icon"></i>
+      <div class="kpi-value">₹<%= number_with_precision(@wastage_loss, precision: 0, delimiter: ',') %></div>
+      <div class="kpi-label">Wastage Loss</div>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Cards Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="data-card p-3">
+      <div class="d-flex align-items-center gap-2">
+        <span style="background:#e8f5eb;color:#1a5c2a;border-radius:8px;padding:6px 10px">
+          <i class="bi bi-cash-stack fs-5"></i>
+        </span>
+        <div>
+          <div class="fw-600 small text-muted">Cash Sales</div>
+          <div class="fw-bold">₹<%= number_with_precision(@cash_sales, precision: 0, delimiter: ',') %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="data-card p-3">
+      <div class="d-flex align-items-center gap-2">
+        <span style="background:#fff3e0;color:#e65100;border-radius:8px;padding:6px 10px">
+          <i class="bi bi-credit-card fs-5"></i>
+        </span>
+        <div>
+          <div class="fw-600 small text-muted">Credit Sales</div>
+          <div class="fw-bold">₹<%= number_with_precision(@credit_sales, precision: 0, delimiter: ',') %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="data-card p-3">
+      <div class="d-flex align-items-center gap-2">
+        <span style="background:#fce4e4;color:#c0392b;border-radius:8px;padding:6px 10px">
+          <i class="bi bi-hourglass-split fs-5"></i>
+        </span>
+        <div>
+          <div class="fw-600 small text-muted">Pending Credit</div>
+          <div class="fw-bold">₹<%= number_with_precision(@pending_credit, precision: 0, delimiter: ',') %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="data-card p-3">
+      <div class="d-flex align-items-center gap-2">
+        <span style="background:#e3f2fd;color:#1565c0;border-radius:8px;padding:6px 10px">
+          <i class="bi bi-cart-check fs-5"></i>
+        </span>
+        <div>
+          <div class="fw-600 small text-muted">Purchase Cost</div>
+          <div class="fw-bold">₹<%= number_with_precision(@purchase_cost, precision: 0, delimiter: ',') %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- P&L Summary + Chart Row -->
+<div class="row g-3 mb-4">
+  <!-- P&L Summary Table -->
+  <div class="col-lg-4">
+    <div class="data-card h-100">
+      <div class="data-card-header">
+        <h6><i class="bi bi-bar-chart-line me-2 text-success"></i>Profit & Loss Summary</h6>
+      </div>
+      <div class="p-3">
+        <table class="table table-borderless mb-0 small">
+          <tbody>
+            <tr>
+              <td class="text-muted">Gross Revenue</td>
+              <td class="text-end fw-bold">₹<%= number_with_precision(@gross_revenue, precision: 2, delimiter: ',') %></td>
+            </tr>
+            <tr>
+              <td class="text-muted">Cost of Goods Sold</td>
+              <td class="text-end fw-bold text-danger">– ₹<%= number_with_precision(@total_cost_sold, precision: 2, delimiter: ',') %></td>
+            </tr>
+            <tr class="border-top">
+              <td class="fw-bold">Gross Profit</td>
+              <td class="text-end fw-bold <%= @gross_profit >= 0 ? 'profit-positive' : 'profit-negative' %>">
+                ₹<%= number_with_precision(@gross_profit, precision: 2, delimiter: ',') %>
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">Wastage Loss</td>
+              <td class="text-end fw-bold text-danger">– ₹<%= number_with_precision(@wastage_loss, precision: 2, delimiter: ',') %></td>
+            </tr>
+            <tr class="border-top" style="background:#f8f9fa">
+              <td class="fw-bold fs-6">Net Profit / Loss</td>
+              <td class="text-end fw-bold fs-6 <%= @net_profit >= 0 ? 'profit-positive' : 'profit-negative' %>">
+                ₹<%= number_with_precision(@net_profit, precision: 2, delimiter: ',') %>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Margin % -->
+        <% margin = @gross_revenue > 0 ? (@net_profit / @gross_revenue * 100).round(1) : 0 %>
+        <div class="mt-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">Profit Margin</span>
+            <span class="fw-bold <%= margin >= 0 ? 'profit-positive' : 'profit-negative' %>"><%= margin %>%</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar <%= margin >= 0 ? 'bg-success' : 'bg-danger' %>"
+                 style="width:<%= [margin.abs, 100].min %>%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revenue Chart (last 30 days) -->
+  <div class="col-lg-8">
+    <div class="data-card h-100">
+      <div class="data-card-header">
+        <h6><i class="bi bi-graph-up me-2 text-primary"></i>Daily Revenue – Last 30 Days</h6>
+      </div>
+      <div class="p-3">
+        <canvas id="revenueChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Products + Low Stock + Recent Invoices -->
+<div class="row g-3">
+  <!-- Top Products -->
+  <div class="col-lg-5">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-trophy me-2 text-warning"></i>Top Selling Products</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th class="text-end">Qty Sold</th>
+              <th class="text-end">Revenue</th>
+              <th class="text-end">Profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @top_products.each_with_index do |p, i| %>
+              <tr>
+                <td><span class="badge bg-secondary"><%= i+1 %></span></td>
+                <td class="fw-500"><%= p.name %></td>
+                <td class="text-end small"><%= number_with_precision(p.total_qty, precision: 2) %></td>
+                <td class="text-end small">₹<%= number_with_precision(p.total_revenue, precision: 0) %></td>
+                <td class="text-end small <%= p.total_profit.to_f >= 0 ? 'profit-positive' : 'profit-negative' %>">
+                  ₹<%= number_with_precision(p.total_profit, precision: 0) %>
+                </td>
+              </tr>
+            <% end %>
+            <% if @top_products.empty? %>
+              <tr><td colspan="5" class="text-center text-muted py-3">No sales in this period</td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Stock Warning -->
+  <div class="col-lg-3">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Low Stock Alert</h6>
+      </div>
+      <div class="list-group list-group-flush">
+        <% @low_stock_products.each do |p| %>
+          <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="small fw-500"><%= p.name %></span>
+            <span class="badge bg-danger rounded-pill">
+              <%= number_with_precision(p.current_stock, precision: 2) %> <%= p.unit_type %>
+            </span>
+          </div>
+        <% end %>
+        <% if @low_stock_products.empty? %>
+          <div class="list-group-item text-center text-muted small py-3">
+            <i class="bi bi-check-circle text-success"></i> All stocks healthy
+          </div>
+        <% end %>
+      </div>
+      <div class="p-2 text-center border-top">
+        <%= link_to "Manage Stock →", stocks_path, class: "small text-success text-decoration-none" %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Invoices -->
+  <div class="col-lg-4">
+    <div class="data-card">
+      <div class="data-card-header">
+        <h6><i class="bi bi-clock-history me-2"></i>Recent Invoices</h6>
+        <%= link_to "View All", invoices_path, class: "btn btn-sm btn-outline-secondary" %>
+      </div>
+      <div class="list-group list-group-flush">
+        <% @recent_invoices.each do |inv| %>
+          <%= link_to invoice_path(inv), class: "list-group-item list-group-item-action py-2 px-3" do %>
+            <div class="d-flex justify-content-between">
+              <span class="small fw-600"><%= inv.invoice_number %></span>
+              <span class="small fw-bold">₹<%= number_with_precision(inv.total_amount, precision: 0) %></span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted" style="font-size:.75rem"><%= inv.customer_name.presence || "Walk-in" %></span>
+              <span class="badge rounded-pill badge-<%= inv.payment_type %>" style="font-size:.65rem">
+                <%= inv.payment_type.upcase %>
+              </span>
+            </div>
+          <% end %>
+        <% end %>
+        <% if @recent_invoices.empty? %>
+          <div class="list-group-item text-center text-muted small py-3">No invoices yet</div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% content_for :page_scripts do %>
+<script>
+  // Revenue Chart
+  const ctx = document.getElementById('revenueChart').getContext('2d');
+  const dailyData = <%= raw @daily_revenue.to_json %>;
+
+  const labels = Object.keys(dailyData).map(d => {
+    const date = new Date(d);
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+  });
+  const values = Object.values(dailyData);
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Revenue (₹)',
+        data: values,
+        borderColor: '#2d8a46',
+        backgroundColor: 'rgba(45,138,70,.08)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#1a5c2a',
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: v => '₹' + v.toLocaleString('en-IN')
+          },
+          grid: { color: 'rgba(0,0,0,.04)' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+</script>
+<% end %>

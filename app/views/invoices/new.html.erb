@@ -1,0 +1,214 @@
+<%# app/views/invoices/new.html.erb %>
+<% content_for :page_title, "New Invoice" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h5 class="fw-bold mb-0">New Invoice</h5>
+    <small class="text-muted">Create a new bill for a customer</small>
+  </div>
+  <%= link_to invoices_path, class: "btn btn-sm btn-outline-secondary" do %>
+    <i class="bi bi-arrow-left me-1"></i> Back
+  <% end %>
+</div>
+
+<%= form_with model: @invoice, local: false,
+      data: { controller: "billing", action: "submit->billing#beforeSubmit" } do |f| %>
+
+  <div class="row g-3">
+    <!-- Left: Customer + Line Items -->
+    <div class="col-lg-8">
+
+      <!-- Customer Details -->
+      <div class="data-card mb-3">
+        <div class="data-card-header">
+          <h6><i class="bi bi-person me-2"></i>Customer Details</h6>
+        </div>
+        <div class="p-3 row g-2">
+          <div class="col-sm-6">
+            <%= f.label :customer_name, "Customer Name", class: "form-label small fw-500" %>
+            <%= f.text_field :customer_name, class: "form-control", placeholder: "Walk-in customer" %>
+          </div>
+          <div class="col-sm-6">
+            <%= f.label :customer_phone, "Phone Number", class: "form-label small fw-500" %>
+            <%= f.text_field :customer_phone, class: "form-control", placeholder: "+91 XXXXX XXXXX" %>
+          </div>
+          <div class="col-sm-4">
+            <%= f.label :payment_type, "Payment Type", class: "form-label small fw-500" %>
+            <%= f.select :payment_type, [["💵 Cash","cash"],["📒 Credit","credit"]],
+                  {}, class: "form-select",
+                  data: { billing_target: "paymentType", action: "change->billing#updatePaymentType" } %>
+          </div>
+          <div class="col-sm-4" id="amount-paid-field">
+            <%= f.label :amount_paid, "Amount Paid (₹)", class: "form-label small fw-500" %>
+            <%= f.number_field :amount_paid, class: "form-control", min: 0, step: "0.01", value: 0,
+                  data: { billing_target: "amountPaid", action: "input->billing#recalculate" } %>
+          </div>
+          <div class="col-sm-4">
+            <%= f.label :discount, "Discount (₹)", class: "form-label small fw-500" %>
+            <%= f.number_field :discount, class: "form-control", min: 0, step: "0.01", value: 0,
+                  data: { billing_target: "discount", action: "input->billing#recalculate" } %>
+          </div>
+          <div class="col-12">
+            <%= f.label :notes, "Notes", class: "form-label small fw-500" %>
+            <%= f.text_area :notes, class: "form-control", rows: 2, placeholder: "Optional notes..." %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Items -->
+      <div class="data-card">
+        <div class="data-card-header">
+          <h6><i class="bi bi-list-check me-2"></i>Items</h6>
+          <button type="button" class="btn btn-vegbiz btn-sm"
+                  data-action="click->billing#addRow">
+            <i class="bi bi-plus-lg me-1"></i> Add Item
+          </button>
+        </div>
+        <div class="p-3">
+
+          <!-- Column Headers -->
+          <div class="row g-1 mb-2 px-1">
+            <div class="col-4"><span class="small text-muted fw-600">Product</span></div>
+            <div class="col-2"><span class="small text-muted fw-600">Qty</span></div>
+            <div class="col-2"><span class="small text-muted fw-600">Rate (₹)</span></div>
+            <div class="col-2"><span class="small text-muted fw-600">Subtotal</span></div>
+            <div class="col-2"></div>
+          </div>
+
+          <!-- Rows Container -->
+          <div id="line-items-container" data-billing-target="rowsContainer">
+            <%= f.fields_for :line_items do |li| %>
+              <%= render "line_item_row", f: li, products: @products %>
+            <% end %>
+          </div>
+
+          <!-- Empty state -->
+          <div id="empty-row-msg" class="text-center text-muted py-3 small"
+               data-billing-target="emptyMsg">
+            <i class="bi bi-plus-circle me-1"></i>
+            Click "Add Item" to start billing
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Totals -->
+    <div class="col-lg-4">
+      <div class="data-card" style="position: sticky; top: 80px;">
+        <div class="data-card-header">
+          <h6><i class="bi bi-calculator me-2"></i>Bill Summary</h6>
+        </div>
+        <div class="p-3">
+          <table class="table table-borderless small mb-3">
+            <tr>
+              <td class="text-muted">Subtotal</td>
+              <td class="text-end fw-bold">
+                ₹<span data-billing-target="subtotalDisplay">0.00</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">Discount</td>
+              <td class="text-end text-danger">
+                – ₹<span data-billing-target="discountDisplay">0.00</span>
+              </td>
+            </tr>
+            <tr class="border-top">
+              <td class="fw-bold">Total</td>
+              <td class="text-end fw-bold text-success fs-6">
+                ₹<span data-billing-target="totalDisplay">0.00</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted">Amount Paid</td>
+              <td class="text-end">
+                ₹<span data-billing-target="paidDisplay">0.00</span>
+              </td>
+            </tr>
+            <tr class="border-top">
+              <td class="fw-bold">Balance Due</td>
+              <td class="text-end fw-bold text-danger">
+                ₹<span data-billing-target="balanceDisplay">0.00</span>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Estimated Profit -->
+          <div class="billing-total-box mb-3">
+            <div class="small text-muted mb-1">Est. Gross Profit</div>
+            <div class="grand-total">
+              ₹<span data-billing-target="profitDisplay">0.00</span>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <%= f.submit "Generate Invoice",
+                class: "btn btn-vegbiz w-100 fw-bold",
+                data: { billing_target: "submitBtn" } %>
+          <p class="text-center text-muted small mt-2 mb-0">
+            <i class="bi bi-shield-check me-1 text-success"></i>
+            Stock will be deducted automatically
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<!-- Hidden template for adding new rows via JS -->
+<template id="line-item-template">
+  <div class="billing-row row g-1 align-items-center" data-billing-target="row">
+    <div class="col-4">
+      <select class="form-select form-select-sm" name="invoice[line_items_attributes][INDEX][product_id]"
+              data-billing-target="productSelect"
+              data-action="change->billing#productChanged">
+        <option value="">Select vegetable...</option>
+        <% @products.each do |p| %>
+          <option value="<%= p.id %>"
+                  data-cost="<%= p.latest_cost_price %>"
+                  data-unit="<%= p.unit_type %>"
+                  data-stock="<%= p.current_stock %>">
+            <%= p.name %> (<%= p.current_stock.round(2) %> <%= p.unit_type %>)
+          </option>
+        <% end %>
+      </select>
+    </div>
+    <div class="col-2">
+      <div class="input-group input-group-sm">
+        <input type="number" step="0.001" min="0.001"
+               class="form-control"
+               name="invoice[line_items_attributes][INDEX][quantity]"
+               placeholder="0"
+               data-billing-target="quantity"
+               data-action="input->billing#rowChanged">
+        <span class="input-group-text" data-billing-target="unitLabel" style="font-size:.7rem">kg</span>
+      </div>
+    </div>
+    <div class="col-2">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">₹</span>
+        <input type="number" step="0.01" min="0"
+               class="form-control"
+               name="invoice[line_items_attributes][INDEX][selling_price_per_unit]"
+               placeholder="0.00"
+               data-billing-target="sellingPrice"
+               data-action="input->billing#rowChanged">
+      </div>
+    </div>
+    <div class="col-2">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">₹</span>
+        <input type="text" readonly class="form-control bg-light"
+               data-billing-target="rowSubtotal" value="0.00">
+      </div>
+      <input type="hidden"
+             name="invoice[line_items_attributes][INDEX][cost_price_at_sale]"
+             data-billing-target="costPrice" value="0">
+    </div>
+    <div class="col-2 text-end">
+      <button type="button" class="btn btn-sm btn-outline-danger"
+              data-action="click->billing#removeRow">
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,193 @@
+<%# app/views/invoices/show.html.erb %>
+<% content_for :page_title, "Invoice #{@invoice.invoice_number}" %>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h5 class="fw-bold mb-0">Invoice <code><%= @invoice.invoice_number %></code></h5>
+    <small class="text-muted"><%= @invoice.created_at.strftime("%d %B %Y, %I:%M %p") %></small>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to invoices_path, class: "btn btn-sm btn-outline-secondary" do %>
+      <i class="bi bi-arrow-left"></i>
+    <% end %>
+    <%= link_to print_invoice_path(@invoice), target: "_blank", class: "btn btn-sm btn-outline-secondary no-print" do %>
+      <i class="bi bi-printer me-1"></i> Print
+    <% end %>
+    <%= link_to download_pdf_invoice_path(@invoice), class: "btn btn-sm btn-outline-danger no-print" do %>
+      <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+    <% end %>
+    <% if @invoice.pending? && owner? %>
+      <%= button_to mark_paid_invoice_path(@invoice), method: :patch,
+            class: "btn btn-sm btn-success no-print" do %>
+        <i class="bi bi-check-lg me-1"></i> Mark Paid
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="data-card">
+      <div class="p-4">
+        <!-- Invoice Header -->
+        <div class="row mb-4">
+          <div class="col-6">
+            <h4 class="fw-bold text-success mb-1">
+              <i class="bi bi-basket2-fill me-2"></i>VegBiz
+            </h4>
+            <p class="text-muted small mb-0">Vegetable Business Manager</p>
+          </div>
+          <div class="col-6 text-end">
+            <h5 class="fw-bold mb-1">INVOICE</h5>
+            <p class="mb-0"><code class="fs-6"><%= @invoice.invoice_number %></code></p>
+            <p class="text-muted small mb-0"><%= @invoice.created_at.strftime("%d %b %Y") %></p>
+          </div>
+        </div>
+
+        <!-- Bill To -->
+        <div class="row mb-4">
+          <div class="col-6">
+            <div class="small text-muted fw-600 mb-1 text-uppercase">Bill To</div>
+            <div class="fw-bold"><%= @invoice.customer_name.presence || "Walk-in Customer" %></div>
+            <div class="text-muted small"><%= @invoice.customer_phone %></div>
+          </div>
+          <div class="col-6 text-end">
+            <div class="small text-muted fw-600 mb-1 text-uppercase">Payment</div>
+            <span class="badge rounded-pill badge-<%= @invoice.payment_type %> fs-6">
+              <%= @invoice.payment_type.upcase %>
+            </span>
+            <br>
+            <span class="badge rounded-pill badge-<%= @invoice.status %> mt-1">
+              <%= @invoice.status.upcase %>
+            </span>
+          </div>
+        </div>
+
+        <!-- Line Items Table -->
+        <table class="table table-bordered mb-4">
+          <thead style="background:#f8f9fa">
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th class="text-center">Qty</th>
+              <th class="text-end">Rate (₹)</th>
+              <th class="text-end">Cost (₹)</th>
+              <th class="text-end">Subtotal (₹)</th>
+              <th class="text-end">Profit (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @invoice.line_items.includes(:product).each_with_index do |item, i| %>
+              <tr>
+                <td class="small text-muted"><%= i+1 %></td>
+                <td>
+                  <strong><%= item.product.name %></strong>
+                  <span class="text-muted small">(<%= item.product.unit_type %>)</span>
+                </td>
+                <td class="text-center">
+                  <%= number_with_precision(item.quantity, precision: 3) %>
+                </td>
+                <td class="text-end"><%= number_with_precision(item.selling_price_per_unit, precision: 2) %></td>
+                <td class="text-end text-muted small">
+                  <%= number_with_precision(item.cost_price_at_sale, precision: 2) %>
+                </td>
+                <td class="text-end fw-bold"><%= number_with_precision(item.subtotal, precision: 2) %></td>
+                <td class="text-end <%= item.profit_on_item >= 0 ? 'profit-positive' : 'profit-negative' %>">
+                  <%= number_with_precision(item.profit_on_item, precision: 2) %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot style="background:#fafafa">
+            <tr>
+              <td colspan="5" class="text-end fw-bold">Subtotal</td>
+              <td class="text-end fw-bold">₹<%= number_with_precision(@invoice.subtotal, precision: 2) %></td>
+              <td></td>
+            </tr>
+            <% if @invoice.discount > 0 %>
+              <tr>
+                <td colspan="5" class="text-end text-danger">Discount</td>
+                <td class="text-end text-danger">– ₹<%= number_with_precision(@invoice.discount, precision: 2) %></td>
+                <td></td>
+              </tr>
+            <% end %>
+            <tr>
+              <td colspan="5" class="text-end fw-bold fs-6">TOTAL</td>
+              <td class="text-end fw-bold fs-6 text-success">
+                ₹<%= number_with_precision(@invoice.total_amount, precision: 2) %>
+              </td>
+              <td class="text-end fw-bold <%= @invoice.total_profit >= 0 ? 'profit-positive' : 'profit-negative' %>">
+                ₹<%= number_with_precision(@invoice.total_profit, precision: 2) %>
+              </td>
+            </tr>
+            <% if @invoice.credit? %>
+              <tr>
+                <td colspan="5" class="text-end">Amount Paid</td>
+                <td class="text-end">₹<%= number_with_precision(@invoice.amount_paid, precision: 2) %></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td colspan="5" class="text-end fw-bold text-danger">Balance Due</td>
+                <td class="text-end fw-bold text-danger">
+                  ₹<%= number_with_precision(@invoice.balance_due, precision: 2) %>
+                </td>
+                <td></td>
+              </tr>
+            <% end %>
+          </tfoot>
+        </table>
+
+        <% if @invoice.notes.present? %>
+          <div class="border-top pt-3">
+            <div class="small text-muted fw-600">Notes</div>
+            <p class="small mb-0"><%= @invoice.notes %></p>
+          </div>
+        <% end %>
+
+        <div class="border-top pt-3 mt-3 text-muted small text-center">
+          Generated by VegBiz &bull; Billed by <%= @invoice.user.full_name %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side summary -->
+  <div class="col-lg-4">
+    <div class="data-card mb-3">
+      <div class="data-card-header"><h6>Quick Summary</h6></div>
+      <div class="p-3">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted small">Total Items</span>
+          <span class="fw-bold"><%= @invoice.line_items.count %></span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted small">Revenue</span>
+          <span class="fw-bold">₹<%= number_with_precision(@invoice.total_amount, precision: 2) %></span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted small">Net Profit</span>
+          <span class="fw-bold <%= @invoice.total_profit >= 0 ? 'profit-positive' : 'profit-negative' %>">
+            ₹<%= number_with_precision(@invoice.total_profit, precision: 2) %>
+          </span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted small">Billed by</span>
+          <span class="fw-bold small"><%= @invoice.user.full_name %></span>
+        </div>
+      </div>
+    </div>
+
+    <% if owner? %>
+      <div class="data-card">
+        <div class="data-card-header"><h6 class="text-danger">Danger Zone</h6></div>
+        <div class="p-3">
+          <%= button_to invoice_path(@invoice), method: :delete,
+                data: { confirm: "Delete this invoice? This CANNOT be undone." },
+                class: "btn btn-outline-danger btn-sm w-100" do %>
+            <i class="bi bi-trash3 me-1"></i> Delete Invoice
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
