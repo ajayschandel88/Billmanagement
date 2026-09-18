@@ -78,3 +78,5 @@ gem "prawn-table"
 
 # Number formatting helpers
 gem "money-rails"
+gem 'pry'
+

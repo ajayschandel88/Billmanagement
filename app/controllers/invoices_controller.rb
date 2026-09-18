@@ -34,9 +34,11 @@ class InvoicesController < ApplicationController
   end
 
   def create
-    @invoice  = Invoice.new(invoice_params)
-    @invoice.user = current_user
 
+    @invoice = params["invoice"]
+#     Pry.config.input = STDIN
+# Pry.config.output = STDOUT
+# binding.pry
     if @invoice.save
       redirect_to @invoice, notice: "Invoice #{@invoice.invoice_number} created successfully!"
     else

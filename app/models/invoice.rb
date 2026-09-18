@@ -43,18 +43,19 @@ class Invoice < ApplicationRecord
     return if invoice_number.present?
     prefix = "VB"
     date   = Date.today.strftime("%Y%m%d")
-    seq    = Invoice.where("DATE(created_at) = ?", Date.today).count + 1
+    seq    = (Invoice.where("DATE(created_at) = ?", Date.today).count || 0 ) + 1
     self.invoice_number = "#{prefix}-#{date}-#{seq.to_s.rjust(4, '0')}"
   end
 
   def compute_totals
-    # self.subtotal     = line_items.reject(&:marked_for_destruction?).sum(&:subtotal).to_d
-    # self.total_amount = subtotal - discount.to_d
-    # self.balance_due  = total_amount - amount_paid.to_d
+    # binding.pry
+    self.subtotal     = line_items.reject(&:marked_for_destruction?).sum(&:subtotal).to_d
+    self.total_amount = subtotal - discount.to_d
+    self.balance_due  = total_amount - amount_paid.to_d
 
-    self.subtotal     = 10
-    self.total_amount = 20
-    self.balance_due  = 30
+    # self.subtotal     = 10
+    # self.total_amount = 20
+    # self.balance_due  = 30
 
   end
 
